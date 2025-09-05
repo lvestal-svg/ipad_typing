@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Learn the Keys!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --bg1:#ffe8f1; --bg2:#e7f4ff;
+    --primary:#2563eb;
+    --left:#2563eb;    /* BLUE for LEFT hand */
+    --right:#ef4444;   /* RED  for RIGHT hand (includes Y) */
+    --neutral:#8b5cf6; /* FINAL round color */
+    --accent: var(--left);
+    --ok:#16a34a;
+
+    --leftKeyBg:#e8f0ff;
+    --leftKeyText:#1d4ed8;
+    --rightKeyBg:#ffe8e8;
+    --rightKeyText:#dc2626;
+  }
+  html,body{height:100%}
+  body{
+    margin:0; display:grid; place-items:center;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+    background:
+      radial-gradient(1200px 800px at 10% 10%, var(--bg1), transparent 60%),
+      radial-gradient(1200px 800px at 90% 90%, var(--bg2), transparent 60%),
+      linear-gradient(135deg,#fff,#fbfbff);
+    color:#222;
+  }
+  .card{
+    width:min(980px,94vw);
+    min-height:min(760px,96vh);
+    background:#fff; border-radius:24px; box-shadow:0 20px 60px rgba(0,0,0,.12);
+    padding:clamp(16px,3vw,32px); position:relative; overflow:auto;
+  }
+  h1{margin:0 0 .4rem; font-size:clamp(28px,4vw,40px)}
+  .sub{opacity:.7; margin:0 0 1rem}
+  .row{display:grid; gap:16px}
+  .start-row{grid-template-columns:1fr auto; align-items:center; margin-top:12px}
+  input[type="text"]{font:inherit; padding:12px 14px; border-radius:12px; border:2px solid #e6e7ef; outline:none; width:100%}
+  input[type="text"]:focus{border-color:var(--primary); box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+  button{font:inherit; background:var(--primary); color:#fff; border:none; padding:12px 20px; border-radius:14px; cursor:pointer; transition:transform .06s, box-shadow .2s; box-shadow:0 8px 22px rgba(37,99,235,.25)}
+  button:hover{transform:translateY(-1px); box-shadow:0 10px 28px rgba(37,99,235,.32)}
+
+  #greeting{font-size:clamp(22px,3.2vw,28px); opacity:0; animation:dissolve 1100ms ease forwards}
+  @keyframes dissolve{0%{opacity:0;filter:blur(6px);transform:translateY(8px) scale(.98)}100%{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+
+  #message{font-size:clamp(18px,2.4vw,22px); margin:6px 0 4px; min-height:1.4em}
+  #countdown{font-weight:800; letter-spacing:1px; font-size:clamp(36px,7vw,64px); min-height:1.1em; line-height:1.1}
+  .pop{animation:pop .45s ease forwards}
+  @keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.85)}40%{opacity:1;transform:translateY(0) scale(1.05)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+  #letter{
+    font-weight:900; font-size:clamp(72px,12vw,140px);
+    color:var(--accent); text-transform:lowercase; line-height:1; margin:.2em 0 .1em; letter-spacing:2px;
+  }
+  #score{font-weight:700; color:var(--ok)}
+  #hud{display:flex; gap:24px; justify-content:center; align-items:center; min-height:52px; margin-top:6px; flex-wrap:wrap}
+
+  #hand{font-size:clamp(54px,10vw,100px); display:inline-block; margin:10px 0 0; animation:sway 1s ease-in-out infinite alternate}
+  @keyframes sway{from{transform:translateX(-14px) rotate(-6deg)} to{transform:translateX(14px) rotate(6deg)}}
+
+  /* Full-screen confetti overlay */
+  #confetti{
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  }
+
+  /* Progress ring */
+  #progressWrap{ position: relative; width: 84px; height: 84px; }
+  #progressSvg{ width: 84px; height: 84px; display:block; }
+  #progressTrack{ stroke: #e8eaf6; }
+  #progressCircle{ stroke: var(--accent); transition: stroke-dashoffset .35s linear; }
+  #timer{ position:absolute; inset:0; display:grid; place-items:center; font-weight:800; font-size: 22px; color:#111; }
+
+  /* On-screen keyboard — BIGGER for Kindergarten */
+  #keyboard{
+    margin-top: 14px;
+    display: grid;
+    gap: 12px;
+    justify-content: center;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    padding-bottom: 10px;
+  }
+  .kb-row{
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: nowrap;
+  }
+  .key{
+    width: clamp(56px, 8.8vw, 86px);
+    height: clamp(64px, 10.5vw, 96px);
+    border-radius: 18px;
+    border: 3px solid transparent;
+    font-weight: 900;
+    font-size: clamp(24px, 5.2vw, 36px);
+    display: grid; place-items: center;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0,0,0,.1);
+    transition: transform .06s ease, box-shadow .2s ease, opacity .2s ease, border-color .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key:active{ transform: translateY(1px) scale(.985); box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+  .key.leftKey{  background: var(--leftKeyBg);  color: var(--leftKeyText); }
+  .key.rightKey{ background: var(--rightKeyBg); color: var(--rightKeyText); }
+  .key.inactive{ opacity: .35; filter: grayscale(.1); pointer-events: none; }
+  .key.expected{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, .18);
+    animation: pulse .9s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%   { box-shadow: 0 0 0 6px rgba(37,99,235,.18); }
+    100% { box-shadow: 0 0 0 18px rgba(37,99,235,0);  }
+  }
+
+  /* Inter-round scoreboard with NEXT button */
+  #interstitial{
+    position:absolute; inset:0; display:none; place-items:center; text-align:center;
+    background: rgba(255,255,255,.85);
+    padding: 20px;
+  }
+  #scoreBox{
+    background: linear-gradient(135deg, #ff7eb3, #65c7f7 60%, #7afcff);
+    color:#fff; border-radius: 20px; box-shadow: 0 12px 36px rgba(0,0,0,.18);
+    padding: 22px 26px; min-width:min(560px, 94vw); border: 4px solid rgba(255,255,255,.6);
+  }
+  #scoreTitle{ font-size: clamp(22px,2.8vw,28px); margin-bottom: 10px; text-shadow:0 2px 8px rgba(0,0,0,.2) }
+  #scoreLines{ font-size: clamp(18px,2.2vw,22px); line-height: 1.35; margin-bottom:14px; text-shadow:0 1px 6px rgba(0,0,0,.18)}
+  #nextBtn{
+    font-size: clamp(20px,2.4vw,24px);
+    padding: 14px 24px; border-radius: 16px; border: none;
+    background: #ffffff; color: #111; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0,0,0,.2);
+  }
+
+  /* Final summary */
+  #finalSummary{ display:none; text-align:left; margin-top:18px }
+  #finalSummary h3{ margin:.2rem 0 .6rem }
+  #finalSummary ul{ margin:0; padding-left:1.1rem }
+  #finalSummary li{ margin:.25rem 0 }
+
+  .center{text-align:center}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+  <!-- Confetti overlay hidden by default -->
+  <canvas id="confetti" class="hidden"></canvas>
+
+  <div class="card" id="app">
+    <!-- Start Screen -->
+    <div id="startScreen">
+      <h1>Learn the Keys!</h1>
+      <p class="sub">Practice left hand, right hand, then beat the timer!</p>
+      <div class="row start-row">
+        <input id="playerName" type="text" placeholder="Type your name…" autocomplete="off" />
+        <button id="startBtn" type="button" onclick="window.__start && window.__start()">Start</button>
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="hidden center">
+      <div id="greeting" class="center"></div>
+      <div id="hand" aria-hidden="true"></div>
+      <div id="message"></div>
+      <div id="countdown"></div>
+      <div id="letter" aria-live="assertive"></div>
+
+      <div id="hud">
+        <div id="progressWrap" class="hidden" aria-hidden="true">
+          <svg id="progressSvg" viewBox="0 0 120 120">
+            <circle id="progressTrack" cx="60" cy="60" r="54" stroke-width="12" fill="none"/>
+            <circle id="progressCircle" cx="60" cy="60" r="54" stroke-width="12" fill="none"
+                    stroke-linecap="round" transform="rotate(-90 60 60)" />
+          </svg>
+          <div id="timer">30</div>
+        </div>
+        <div id="score"></div>
+      </div>
+
+      <!-- On-screen Keyboard -->
+      <div id="keyboard" aria-label="On-screen keyboard"></div>
+
+      <!-- Inter-round scoreboard overlay -->
+      <div id="interstitial">
+        <div id="scoreBox">
+          <div id="scoreTitle"></div>
+          <div id="scoreLines"></div>
+          <button id="nextBtn" type="button">NEXT ▶</button>
+        </div>
+      </div>
+
+      <!-- Final summary + play again -->
+      <div id="finalSummary">
+        <h3>Scores</h3>
+        <ul id="summaryList"></ul>
+        <div style="margin-top:12px" class="center">
+          <button id="playAgainBtn" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  /* ---------- Helpers ---------- */
+  const qs = (s)=>document.querySelector(s);
+  const sleep = (ms)=>new Promise(r=>setTimeout(r,ms));
+  const shuffle = (a)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const pick = (arr)=>arr[(Math.random()*arr.length)|0];
+
+  const root = document.documentElement;
+  const nameInput=qs('#playerName'), startBtn=qs('#startBtn');
+  const startScreen=qs('#startScreen'), gameScreen=qs('#gameScreen');
+  const greeting=qs('#greeting'), hand=qs('#hand'), message=qs('#message'), countdown=qs('#countdown');
+  const letterEl=qs('#letter'), scoreEl=qs('#score');
+  const keyboard=qs('#keyboard');
+
+  const interstitial = qs('#interstitial');
+  const scoreTitle = qs('#scoreTitle');
+  const scoreLines = qs('#scoreLines');
+  const nextBtn = qs('#nextBtn');
+
+  const finalSummary = qs('#finalSummary');
+  const summaryList = qs('#summaryList');
+  const playAgainBtn = qs('#playAgainBtn');
+
+  /* ---------- Confetti (full-screen, auto-hide) ---------- */
+  const confettiCanvas = qs('#confetti');
+  const ctx = confettiCanvas.getContext('2d');
+  function resizeCanvas(){ confettiCanvas.width = innerWidth; confettiCanvas.height = innerHeight; }
+  addEventListener('resize', resizeCanvas); resizeCanvas();
+  let confettiBits=[], confettiAnim=null;
+
+  function burstConfetti(durationMs=1500,count=200){
+    confettiCanvas.classList.remove('hidden');   // show overlay
+    resizeCanvas();
+    confettiBits=[];
+    const colors=['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#B983FF','#FF8FAB'];
+    for(let i=0;i<count;i++){
+      confettiBits.push({
+        x: Math.random()*innerWidth, y:-10,
+        r: 4+Math.random()*6, c: colors[(Math.random()*colors.length)|0],
+        vx: -3+Math.random()*6, vy: 2+Math.random()*3, ay: .08+Math.random()*.08,
+        rot: Math.random()*Math.PI*2, vr: -.25+Math.random()*.5
+      });
+    }
+    const start=performance.now();
+    cancelAnimationFrame(confettiAnim);
+    (function anim(t){
+      const elapsed=t-start;
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+      confettiBits.forEach(p=>{
+        p.vy+=p.ay; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+        ctx.fillStyle=p.c;
+        ctx.fillRect(-p.r,-p.r,p.r*2,p.r*2*(.6+Math.abs(Math.sin(p.rot))*0.8));
+        ctx.restore();
+      });
+      confettiBits = confettiBits.filter(p=>p.y<innerHeight+20);
+
+      if(elapsed<durationMs && confettiBits.length){
+        confettiAnim=requestAnimationFrame(anim);
+      } else {
+        // cleanup & hide
+        ctx.clearRect(0,0,innerWidth,innerHeight);
+        confettiBits=[];
+        confettiCanvas.classList.add('hidden');
+      }
+    })(start);
+  }
+
+  /* ---------- Progress Ring setup ---------- */
+  const progressWrap = qs('#progressWrap');
+  const progressCircle = qs('#progressCircle');
+  const timerLabel = qs('#timer');
+  const RING_RADIUS = 54;
+  const RING_CIRC = 2 * Math.PI * RING_RADIUS;
+  progressCircle.style.strokeDasharray = `${RING_CIRC}`;
+  function setRing(remaining, total){
+    const fraction = Math.max(0, Math.min(1, remaining / total));
+    const offset = RING_CIRC * (1 - fraction);
+    progressCircle.style.strokeDashoffset = `${offset}`;
+    timerLabel.textContent = Math.ceil(remaining);
+  }
+
+  /* ---------- Game State ---------- */
+  const LEFT_ORDERED = 'qwertasdfgzxcvb';   // Y moved to right-hand
+  const RIGHT_ORDERED = 'yuiophjklnm';
+  const LEFT_SET = LEFT_ORDERED.split('');
+  const RIGHT_SET = RIGHT_ORDERED.split('');
+  const ALL_KEYS = 'abcdefghijklmnopqrstuvwxyz';
+
+  const ROUNDS=[
+    { id:'left-practice',  label:'Left practice',  hand:'👈', msg:'Use your LEFT hand to type the letters that appear.', color:'left',
+      timed:false, scored:false, ordered:LEFT_ORDERED, extraRandom:10, pool:LEFT_SET, afterConfetti:true, bridge:'Let’s try the right hand.' },
+    { id:'right-practice', label:'Right practice', hand:'👉', msg:'Use your RIGHT hand to type the letters that appear.', color:'right',
+      timed:false, scored:false, ordered:RIGHT_ORDERED, extraRandom:10, pool:RIGHT_SET, afterConfetti:true, bridge:'Great! Now a 30 second challenge (LEFT HAND).' },
+    { id:'left-timed',     label:'Left 30s',   hand:'👈', msg:'30 second LEFT hand challenge!',  color:'left',  timed:true,  scored:true,  keys:LEFT_ORDERED },
+    { id:'right-timed',    label:'Right 30s',  hand:'👉', msg:'30 second RIGHT hand challenge!', color:'right', timed:true,  scored:true,  keys:RIGHT_ORDERED },
+    { id:'final',          label:'Final (all keys)', hand:'👐', msg:'Final round: any key can appear (once each)!', color:'neutral',
+      timed:false, scored:false, keys:ALL_KEYS }
+  ];
+
+  let playerName='Player', roundIndex=0, keysQueue=[], currentLetter='', accepting=false;
+  let roundCorrect=0, roundAttempts=0;
+  const roundStats=[];
+
+  /* ---------- Build on-screen keyboard ---------- */
+  function buildKeyboard(){
+    keyboard.innerHTML='';
+    const rows=['qwertyuiop','asdfghjkl','zxcvbnm'];
+    rows.forEach(r=>{
+      const rowEl=document.createElement('div');
+      rowEl.className='kb-row';
+      r.split('').forEach(ch=>{
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='key '+(LEFT_SET.includes(ch)?'leftKey':'rightKey');
+        btn.dataset.key=ch;
+        btn.textContent=ch;
+        btn.addEventListener('pointerdown',(e)=>{ e.preventDefault(); handleInput(ch); });
+        rowEl.appendChild(btn);
+      });
+      keyboard.appendChild(rowEl);
+    });
+  }
+
+  function setKeyboardActiveSet(validSet){
+    const buttons=keyboard.querySelectorAll('.key');
+    buttons.forEach(b=>{
+      const k=b.dataset.key;
+      if(validSet && !validSet.includes(k)) b.classList.add('inactive');
+      else b.classList.remove('inactive');
+    });
+  }
+
+  let lastExpectedBtn=null;
+  function highlightExpected(letter){
+    if(lastExpectedBtn){ lastExpectedBtn.classList.remove('expected'); }
+    const btn=keyboard.querySelector(`.key[data-key="${letter}"]`);
+    if(btn){ btn.classList.remove('inactive'); btn.classList.add('expected'); lastExpectedBtn=btn; }
+  }
+
+  /* ---------- One countdown per round ---------- */
+  async function showSequentialCountdown(){
+    const items=['3','2','1','GO!'];
+    for(const t of items){
+      countdown.textContent=t;
+      countdown.classList.remove('pop'); void countdown.offsetWidth; countdown.classList.add('pop');
+      await sleep(800);
+      if(t!=='GO!') countdown.textContent='';
+      await sleep(100);
+    }
+    countdown.textContent='';
+  }
+
+  /* ---------- Accent color per hand ---------- */
+  function setAccent(colorKey){
+    const map={left:getComputedStyle(root).getPropertyValue('--left').trim(),
+               right:getComputedStyle(root).getPropertyValue('--right').trim(),
+               neutral:getComputedStyle(root).getPropertyValue('--neutral').trim()};
+    root.style.setProperty('--accent', map[colorKey] || map.neutral);
+  }
+
+  /* ---------- Build queue per round ---------- */
+  function buildQueue(r){
+    if(r.ordered){
+      const base = r.ordered.split('');
+      const extras = [];
+      for(let i=0;i<(r.extraRandom||0);i++) extras.push(pick(r.pool));
+      return base.concat(extras);
+    }
+    if(r.timed){
+      return shuffle(r.keys.split(''));
+    }
+    return shuffle(r.keys.split(''));
+  }
+
+  /* ---------- Inter-round scoreboard (scored rounds) ---------- */
+  function showRoundScoreWithNext(){
+    const acc = roundAttempts ? Math.round((roundCorrect/roundAttempts)*100) : 0;
+    scoreTitle.textContent = `Hey ${playerName}, check out your score!`;
+    scoreLines.innerHTML = `<div><strong>Letters typed:</strong> ${roundCorrect}</div><div><strong>Accuracy:</strong> ${acc}%</div>`;
+    interstitial.style.display = 'grid';
+    return new Promise(resolve=>{
+      const handler = ()=>{
+        interstitial.style.display = 'none';
+        nextBtn.removeEventListener('click', handler);
+        resolve();
+      };
+      nextBtn.addEventListener('click', handler);
+    });
+  }
+
+  /* ---------- Round Control ---------- */
+  async function startRound(i){
+    roundIndex=i;
+    const r=ROUNDS[roundIndex];
+    setAccent(r.color);
+    finalSummary.style.display='none';
+    hand.textContent=r.hand || '';
+    message.textContent=r.msg;
+
+    // HUD & ring
+    scoreEl.textContent = r.timed && r.scored ? `Score: 0` : '';
+    const showRing = !!r.timed;
+    qs('#progressWrap').classList.toggle('hidden', !showRing);
+    if(!showRing){ setRing(0,1); }
+
+    // reset per-round counters
+    roundCorrect=0; roundAttempts=0;
+
+    // Build queue
+    keysQueue = buildQueue(r);
+
+    // Keyboard: activate valid set for this round
+    const validSet = (r.ordered ? r.ordered : r.keys);
+    setKeyboardActiveSet(validSet);
+
+    await showSequentialCountdown();
+
+    if(r.timed) startTimer(30, ()=>finishRound());
+    nextLetter();
+    accepting=true;
+  }
+
+  function nextLetter(){
+    const r=ROUNDS[roundIndex];
+    if(r.timed && keysQueue.length===0){
+      keysQueue = shuffle(r.keys.split(''));
+    }
+    if(keysQueue.length===0){ finishRound(); return; }
+    currentLetter = keysQueue[0];
+    letterEl.textContent = currentLetter;
+    highlightExpected(currentLetter);
+  }
+
+  async function finishRound(){
+    accepting=false;
+    stopTimer();
+    letterEl.textContent='';
+    highlightExpected(''); // clear visual highlight
+
+    const r=ROUNDS[roundIndex];
+
+    if(r.afterConfetti){
+      hand.textContent='';
+      burstConfetti(1600, 260);   // auto-hides when done
+      await sleep(1200);
+    }
+
+    if(r.scored){
+      const acc = roundAttempts ? Math.round((roundCorrect/roundAttempts)*100) : 0;
+      roundStats.push({ label: r.label, correct: roundCorrect, attempts: roundAttempts, acc });
+      await showRoundScoreWithNext();
+    }
+
+    const nextIndex = roundIndex + 1;
+    if(nextIndex >= ROUNDS.length){ renderFinalSummary(); return; }
+
+    const next = ROUNDS[nextIndex];
+    if(r.bridge){
+      message.textContent = r.bridge;
+      hand.textContent = next.hand || '';
+      await sleep(800);
+    }
+
+    await startRound(nextIndex);
+  }
+
+  /* ---------- Timer + ring ---------- */
+  let timerId=null;
+  function startTimer(seconds,onEnd){
+    let remaining = seconds;
+    setRing(remaining, seconds);
+    timerId=setInterval(()=>{
+      remaining--;
+      setRing(remaining, seconds);
+      if(remaining<=0){ stopTimer(); onEnd?.(); }
+    },1000);
+  }
+  function stopTimer(){ if(timerId) clearInterval(timerId); timerId=null; }
+
+  /* ---------- Unified input (keyboard + clicks) ---------- */
+  function handleInput(key){
+    if(!accepting) return;
+    key = (key||'').toLowerCase();
+    if(!/^[a-z]$/.test(key)) return;
+
+    const r=ROUNDS[roundIndex];
+    const validSet = r.ordered ? r.ordered : r.keys;
+    if(!validSet.includes(key)) return;
+
+    if(r.scored) roundAttempts++;
+
+    if(key===currentLetter){
+      if(r.scored){
+        roundCorrect++;
+        scoreEl.textContent=`Score: ${roundCorrect}`;
+      }
+      keysQueue.shift();
+      nextLetter();
+    }else{
+      const orig = getComputedStyle(root).getPropertyValue('--accent');
+      letterEl.style.transform='scale(.92)'; letterEl.style.color='#ef4444';
+      setTimeout(()=>{ letterEl.style.transform='scale(1)'; letterEl.style.color=orig; },100);
+    }
+  }
+
+  document.addEventListener('keydown',(e)=> handleInput(e.key));
+
+  /* ---------- Final summary + Play Again ---------- */
+  function renderFinalSummary(){
+    qs('#progressWrap').classList.add('hidden');
+    hand.textContent=''; countdown.textContent='';
+    message.textContent = `🎉 Great job, ${playerName}!`;
+
+    summaryList.innerHTML = '';
+    roundStats.forEach(s=>{
+      const li=document.createElement('li');
+      const acc = s.attempts ? Math.round((s.correct/s.attempts)*100) : 0;
+      li.textContent = `${s.label}: ${s.correct} letters, ${acc}% accuracy`;
+      summaryList.appendChild(li);
+    });
+
+    finalSummary.style.display='block';
+    burstConfetti(2000, 320); // auto-hides
+  }
+
+  /* ---------- Start / Restart Flow ---------- */
+  async function startFlow(){
+    playerName=(nameInput.value||'Player').trim();
+    startScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+
+    roundStats.length = 0;
+
+    greeting.textContent=`Hi, ${playerName}!`;
+    greeting.style.opacity='0';
+    greeting.style.animation='dissolve 1100ms ease forwards';
+    await sleep(1200);
+    greeting.style.transition='opacity .5s ease'; greeting.style.opacity='0';
+    await sleep(520);
+    greeting.textContent='';
+
+    await startRound(0);
+  }
+
+  // Build keyboard once
+  buildKeyboard();
+
+  window.__start = startFlow;               // fallback for onclick
+  startBtn.addEventListener('click', startFlow);
+  nameInput.addEventListener('keydown',(e)=>{ if(e.key==='Enter') startFlow(); });
+  playAgainBtn.addEventListener('click', async ()=>{
+    finalSummary.style.display='none';
+    message.textContent=''; scoreEl.textContent='';
+    roundStats.length = 0;
+    await startRound(0);
+  });
+}); // DOMContentLoaded
+</script>
+</body>
+</html>
